@@ -626,7 +626,7 @@ void removeInFlightRequestIfReadyLocked(CaptureOutputStates& states, int idx,
         // Note down the just completed frame number
         if (request.hasInputBuffer) {
             states.lastCompletedReprocessFrameNumber = frameNumber;
-        } else if (request.zslCapture && request.stillCapture) {
+        } else if (request.stillCapture) {
             states.lastCompletedZslFrameNumber = frameNumber;
         } else {
             states.lastCompletedRegularFrameNumber = frameNumber;
@@ -1009,7 +1009,7 @@ void processCaptureResult(CaptureOutputStates& states, const camera_capture_resu
                         states.inflightMap, metadata, request.cameraIdsWithZoom);
                 sendCaptureResult(states, metadata, request.resultExtras,
                     collectedPartialResult, frameNumber,
-                    hasInputBufferInRequest, request.zslCapture && request.stillCapture,
+                    hasInputBufferInRequest, request.stillCapture,
                     request.rotateAndCropAuto, cameraIdsWithZoom, request.useZoomRatio,
                     request.physicalMetadatas);
             }
@@ -1202,7 +1202,7 @@ void collectAndRemovePendingOutputBuffers(bool useHalBufManager,
         SessionStatsBuilder& sessionStatsBuilder,
         std::vector<BufferToReturn> *returnableBuffers) {
     bool timestampIncreasing =
-            !((request.zslCapture && request.stillCapture) || request.hasInputBuffer);
+            !(request.stillCapture || request.hasInputBuffer);
     nsecs_t readoutTimestamp = request.resultExtras.hasReadoutTimestamp ?
             request.resultExtras.readoutTimestamp : 0;
     collectReturnableOutputBuffers(useHalBufManager, halBufferManagedStreams, listener,
@@ -1355,7 +1355,7 @@ void notifyShutter(CaptureOutputStates& states, const camera_shutter_msg_t &msg)
                         return;
                     }
                     states.nextReprocShutterFrameNum = msg.frame_number + 1;
-                } else if (r.zslCapture && r.stillCapture) {
+                } else if (r.stillCapture) {
                     if (msg.frame_number < states.nextZslShutterFrameNum) {
                         SET_ERR(CAMERA_HAL_CALLBACK_ERROR,
                             "ZSL still capture shutter notification out-of-order. Expected "
@@ -1417,7 +1417,7 @@ void notifyShutter(CaptureOutputStates& states, const camera_shutter_msg_t &msg)
                 sendCaptureResult(states,
                     r.pendingMetadata, r.resultExtras,
                     r.collectedPartialResult, msg.frame_number,
-                    r.hasInputBuffer, r.zslCapture && r.stillCapture,
+                    r.hasInputBuffer, r.stillCapture,
                     r.rotateAndCropAuto, cameraIdsWithZoom, r.useZoomRatio,
                     r.physicalMetadatas);
             }
